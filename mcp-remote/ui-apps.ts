@@ -338,8 +338,8 @@ export const LEADERBOARD_HTML = `<!doctype html>
     <h2>Miner Software Score Leaderboard <span class="muted">40% DevFee · 35% Hashrate · 25% Job-Switch</span></h2>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th>Miner Software</th><th>Score</th><th>DevFee Honesty</th><th>Hashrate Honesty</th><th>Job-Switch</th><th>Bypass %</th></tr></thead>
-        <tbody id="minerRows"><tr><td colspan="7" class="muted">Waiting for miner data…</td></tr></tbody>
+        <thead><tr><th>#</th><th>Miner Software</th><th>Score</th><th>DevFee Honesty</th><th>Hashrate Honesty</th><th>Job-Switch</th><th>Bypass %</th><th>DevFee Endpoints</th></tr></thead>
+        <tbody id="minerRows"><tr><td colspan="8" class="muted">Waiting for miner data…</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -377,9 +377,12 @@ export const LEADERBOARD_HTML = `<!doctype html>
     mBody.innerHTML = miners.length
       ? miners.map((m, i) => {
           const b = m.breakdown || {};
-          return '<tr><td>' + (i + 1) + '</td><td>' + esc(m.software_name) + ' <span style="color:#e5b8b8">' + esc(m.software_version) + '</span></td><td>' + scoreCell(m.miner_score) + '</td><td>' + fmtNum(b.devfee_honesty, 1) + '</td><td>' + fmtNum(b.hashrate_honesty, 1) + '</td><td>' + fmtNum(b.job_switch_efficiency, 1) + '</td><td>' + fmtNum(m.observed_devfee_bypass_pct, 2) + '%</td></tr>';
+          const eps = Array.isArray(m.devfee_destinations) && m.devfee_destinations.length
+            ? m.devfee_destinations.map((ep) => '<span class="pill' + (ep.classification === "known_devfee" ? " on" : "") + '" style="padding:1px 7px;font-size:10px">' + esc(ep.remote_addr) + ' (' + (ep.receipts_seen || 0) + '/' + (m.receipts || 0) + ')</span>').join(" ")
+            : '<span class="muted">None observed</span>';
+          return '<tr><td>' + (i + 1) + '</td><td>' + esc(m.software_name) + ' <span style="color:#e5b8b8">' + esc(m.software_version) + '</span></td><td>' + scoreCell(m.miner_score) + '</td><td>' + fmtNum(b.devfee_honesty, 1) + '</td><td>' + fmtNum(b.hashrate_honesty, 1) + '</td><td>' + fmtNum(b.job_switch_efficiency, 1) + '</td><td>' + fmtNum(m.observed_devfee_bypass_pct, 2) + '%</td><td>' + eps + '</td></tr>';
         }).join("")
-      : '<tr><td colspan="7" class="muted">No miner software audits recorded yet.</td></tr>';
+      : '<tr><td colspan="8" class="muted">No miner software audits recorded yet.</td></tr>';
 
     requestAnimationFrame(notifySize);
   }

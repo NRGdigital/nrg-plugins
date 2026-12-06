@@ -22,6 +22,6 @@ All 10 explorer tools are read-only (`readOnlyHint: true`) and return canonical 
 
 ## Required Presentation
 
-- Present tabular results in concise Markdown tables with right-aligned numeric values.
-- Include a compact text bar/sparkline for 100-pearl compute/cadence trends or pool share distributions (e.g. `GPUpool ██████░░░░ 45.0%`).
+- Present tabular results in clean Markdown tables with explicit numeric and percentage columns (e.g. `Pool | Pearls | Share % | Hashrate`), never mixed `█`/`░` block bars in tables.
+- Keep trend summaries concise with numeric min/avg/max deltas or inline percentages.
 - Hyperlink every `#height` (`/pearl/<h>`), `TXID` (`/tx/<id>`), `prl1...` address (`/address/<addr>`), pool (`/mining?pool=<slug>`), and `/benchmarks`.

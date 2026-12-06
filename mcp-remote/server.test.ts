@@ -223,7 +223,23 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
           generated_at: nowSec,
           totals: { receipts: 2, verified_receipts: 1, pools: 1, miners: 1, median_rtt_ms: 42.1 },
           pools: [{ pool_host: "prl.gpupool.org", pool_score: 96.4, receipts: 2, verified_receipts: 1 }],
-          miners: [{ software_name: "BzMiner", software_version: "100.82", miner_score: 94.1, receipts: 2 }],
+          miners: [
+            {
+              software_name: "BzMiner",
+              software_version: "100.82",
+              miner_score: 94.1,
+              receipts: 2,
+              devfee_destinations: [
+                {
+                  remote_addr: "172.255.125.146:1200",
+                  receipts_seen: 2,
+                  total_observed_sec: 72,
+                  classification: "known_devfee",
+                  consensus_pct: 100,
+                },
+              ],
+            },
+          ],
           recent_receipts: [{ receipt_id: "0123456789abcdef", pool_host: "prl.gpupool.org" }],
         }),
       );
@@ -375,6 +391,8 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
 
     const bench = await call("get_benchmarks", { pool_host: "gpupool" });
     assert.equal(bench.pools[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
+    assert.equal(bench.miners[0].devfee_destinations[0].remote_addr, "172.255.125.146:1200");
+    assert.equal(bench.miners[0].devfee_destinations[0].classification, "known_devfee");
     const benchReceipt = await call("get_benchmarks", { audit_id: "0123456789abcdef" });
     assert.equal(benchReceipt.audit_receipt.onchain_verified, true);
     assert.equal(benchReceipt.links.pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
