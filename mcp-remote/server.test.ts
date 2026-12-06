@@ -3,58 +3,241 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createRemoteMcpServer } from "./server.ts";
+import { EXPLORER_OVERVIEW_URI, LEADERBOARD_URI, MCP_APP_MIME } from "./ui-apps.ts";
 
-test("mcp-remote exposes Streamable HTTP MCP tools backed by api.pearl.observer", async () => {
+test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only tools, universal links, and 2 MCP App UI resources", async () => {
+  const wallet = "prl1ppdrg3kh7226w5ttlrnj3jhxhwxl4arewhvgsjxu5d63vahudkneq4phzun";
+  const blockHash = "a".repeat(64);
+  const txid = "b".repeat(64);
+  const nowSec = Math.floor(Date.now() / 1000);
+
   const upstream = createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
-    if (req.url === "/v1/audits/leaderboard") {
+    const u = req.url || "";
+    if (u === "/api/state") {
       res.end(
         JSON.stringify({
-          generated_at: 1796523600,
-          totals: { receipts: 2, verified_receipts: 1, pools: 2, miners: 1 },
-          pools: [
-            { pool_host: "prl.gpupool.org", pool_score: 96.4, receipts: 1 },
-            { pool_host: "prl.otherpool.example", pool_score: 71.2, receipts: 1 },
+          sim: false,
+          ready: true,
+          updated: nowSec,
+          headers: 153500,
+          peers: 9,
+          rate: 2.5e18,
+          delta: 4.2,
+          count: 2,
+          bytes: 1200,
+          usage: 45000,
+          median: 0.00025,
+          points: [
+            { height: 153499, time: nowSec - 190, difficulty: 68_500_000, interval: 190, rate: 2.45e18 },
+            { height: 153500, time: nowSec, difficulty: 69_000_000, interval: 198, rate: 2.5e18 },
           ],
-          miners: [
-            { software_name: "BzMiner", software_version: "100.82", miner_score: 93.8, receipts: 2 },
+          recent: [
+            {
+              height: 153500,
+              hash: blockHash,
+              time: nowSec - 20,
+              difficulty: 69_000_000,
+              size: 65500,
+              vsize: 500,
+              tag: "/gpupool.org/",
+              reward: 1850.5,
+              count: 3,
+            },
           ],
+          pending: [
+            { id: txid, time: nowSec - 10, size: 250, vsize: 210, amount: 42.5, fee: 0.0001 },
+          ],
+          slots: [{ count: 2, size: 1200, amount: 85.0 }],
         }),
       );
       return;
     }
-    if (req.url === "/v1/audits/0123456789abcdef") {
+    if (u.startsWith("/api/pearls/")) {
+      res.end(
+        JSON.stringify([
+          {
+            height: 153500,
+            hash: blockHash,
+            time: nowSec - 20,
+            difficulty: 69_000_000,
+            size: 65500,
+            tag: "/gpupool.org/",
+            reward: 1850.5,
+            count: 3,
+          },
+          {
+            height: 153499,
+            hash: "c".repeat(64),
+            time: nowSec - 210,
+            difficulty: 68_500_000,
+            size: 65300,
+            tag: "pearld",
+            reward: 1850.6,
+            count: 1,
+          },
+        ]),
+      );
+      return;
+    }
+    if (u.startsWith("/api/pearl/")) {
+      res.end(
+        JSON.stringify({
+          p: {
+            height: 153500,
+            hash: blockHash,
+            previousblockhash: "c".repeat(64),
+            time: nowSec - 20,
+            difficulty: 69_000_000,
+            merkleroot: "d".repeat(64),
+            bits: "173e3a72",
+            version: 536870912,
+            proofcommitment: "e".repeat(64),
+            size: 65500,
+            vsize: 500,
+            tag: "/gpupool.org/",
+            reward: 1850.5,
+            count: 2,
+          },
+          rows: [{ id: txid, time: nowSec - 20, size: 250, amount: 42.5 }],
+          proofInspector: { consensusAlgorithm: "Pearl matrix PoUW · integer certificate V3" },
+        }),
+      );
+      return;
+    }
+    if (u === `/api/tx/${txid}`) {
+      res.end(
+        JSON.stringify({
+          id: txid,
+          time: nowSec - 20,
+          size: 250,
+          vsize: 210,
+          amount: 42.5,
+          fee: 0.0001,
+          height: 153500,
+          pearl: blockHash,
+          inputs: [{ address: wallet, value: 42.5001, source: "f".repeat(64), index: 0 }],
+          outputs: [{ address: wallet, value: 42.5, index: 0, label: "witness_v1_taproot" }],
+        }),
+      );
+      return;
+    }
+    if (u.startsWith(`/api/address/${wallet}`)) {
+      res.end(
+        JSON.stringify({
+          received: "1000.00000000",
+          sent: "200.00000000",
+          balance: "800.00000000",
+          pending: 0,
+          total: 1,
+          rows: [{ id: txid, time: nowSec - 20, size: 250, amount: 42.5, height: 153500 }],
+        }),
+      );
+      return;
+    }
+    if (u === `/api/search/${txid}`) {
+      res.end(JSON.stringify("tx"));
+      return;
+    }
+    if (u === `/api/search/${blockHash}`) {
+      res.end(JSON.stringify("pearl"));
+      return;
+    }
+    if (u === "/api/mining/summary") {
+      res.end(
+        JSON.stringify({
+          current: { height: 153500, difficulty: 69_000_000, time: nowSec },
+          rewards: 266000,
+          fees: 1.4,
+          txs: 310,
+          examined: 144,
+          duration: 27900,
+          change24: 2.1,
+          change7: 8.4,
+          checkpoints: [],
+        }),
+      );
+      return;
+    }
+    if (u === "/api/mining/pools") {
+      res.end(
+        JSON.stringify({
+          "24h": {
+            total: 400,
+            pools: [
+              { name: "GPUpool", url: "https://gpupool.org", pearls: 180, share: 0.45, compute: 1.1e18, meanSize: 65400, last: 153500 },
+              { name: "pearld", pearls: 120, share: 0.3, compute: 0.75e18, meanSize: 65300, last: 153499 },
+            ],
+          },
+          "1w": {
+            total: 2800,
+            pools: [
+              { name: "GPUpool", url: "https://gpupool.org", pearls: 1260, share: 0.45, compute: 1.1e18, meanSize: 65400, last: 153500 },
+            ],
+          },
+        }),
+      );
+      return;
+    }
+    if (u.startsWith("/api/mining/difficulty-history")) {
+      res.end(
+        JSON.stringify([{ height: 153500, time: nowSec, difficulty: 69_000_000, rate: 2.5e18 }]),
+      );
+      return;
+    }
+    if (u === "/api/supply/summary") {
+      res.end(
+        JSON.stringify({
+          height: 153500,
+          hash: blockHash,
+          updated: nowSec,
+          circulating: "401000000.00000000",
+          remaining: "1699000000.00000000",
+          percent: 19.1,
+          subsidy: 1850.5,
+          daily: 824000,
+          funded: 9100,
+        }),
+      );
+      return;
+    }
+    if (u === "/api/supply/tiers") {
+      res.end(JSON.stringify([{ label: "100,000+ PRL", count: 80, balance: "300000000.00000000", percent: 74.8 }]));
+      return;
+    }
+    if (u.startsWith("/api/supply/holders")) {
+      res.end(
+        JSON.stringify([
+          { address: wallet, balance: "25000000.00000000", percent: 6.2, txCount: 120, lastHeight: 153500, entity: "GPUpool" },
+        ]),
+      );
+      return;
+    }
+    if (u === "/api/supply/emission") {
+      res.end(JSON.stringify([{ height: 0, minted: 0, subsidy: 0, daily: 0, projected: false }, { height: 153500, minted: 401000000, subsidy: 1850.5, daily: 824000, projected: false }]));
+      return;
+    }
+    if (u === "/v1/audits/leaderboard") {
+      res.end(
+        JSON.stringify({
+          generated_at: nowSec,
+          totals: { receipts: 2, verified_receipts: 1, pools: 1, miners: 1, median_rtt_ms: 42.1 },
+          pools: [{ pool_host: "prl.gpupool.org", pool_score: 96.4, receipts: 2, verified_receipts: 1 }],
+          miners: [{ software_name: "BzMiner", software_version: "100.82", miner_score: 94.1, receipts: 2 }],
+          recent_receipts: [{ receipt_id: "0123456789abcdef", pool_host: "prl.gpupool.org" }],
+        }),
+      );
+      return;
+    }
+    if (u === "/v1/audits/0123456789abcdef") {
       res.end(
         JSON.stringify({
           receipt_id: "0123456789abcdef",
           onchain_verified: true,
-          effective_pool_take_pct: 1.02,
-          receipt: { schema_version: "pearl.audit.v1" },
+          effective_pool_take_pct: 1.01,
+          receipt: { pool: { host: "prl.gpupool.org" }, miner: { expected_wallet: wallet } },
         }),
       );
-      return;
-    }
-    if (req.url === "/api/state") {
-      res.end(
-        JSON.stringify({
-          sim: false,
-          headers: 153500,
-          peers: 9,
-          rate: 2.5e15,
-          delta: 3.2,
-          count: 4,
-          bytes: 1420,
-          recent: [{ height: 153500, hash: "ab".repeat(32) }],
-        }),
-      );
-      return;
-    }
-    if (req.url === "/api/mining/summary") {
-      res.end(JSON.stringify({ examined: 144, rewards: 245000 }));
-      return;
-    }
-    if (req.url === "/api/supply/summary") {
-      res.end(JSON.stringify({ circulating: "410000000.00000000", percent: 19.52 }));
       return;
     }
     res.statusCode = 404;
@@ -66,6 +249,7 @@ test("mcp-remote exposes Streamable HTTP MCP tools backed by api.pearl.observer"
 
   const mcp = createRemoteMcpServer({
     apiBase: `http://127.0.0.1:${upPort}`,
+    webBase: "https://pearl.observer",
     timeoutMs: 5000,
   });
   await new Promise<void>((r) => mcp.listen(0, "127.0.0.1", r));
@@ -83,81 +267,125 @@ test("mcp-remote exposes Streamable HTTP MCP tools backed by api.pearl.observer"
   };
 
   try {
-    // 1. /healthz
-    const health = await fetch(`http://127.0.0.1:${mcpPort}/healthz`).then((r) => r.json());
-    assert.equal(health.status, "ok");
+    // 1. MCP 2026-07-28 stateless server/discover
+    const disc = await rpc({ jsonrpc: "2.0", id: 1, method: "server/discover", params: {} });
+    assert.equal(disc.status, 200);
+    assert.equal(disc.json.result.protocolVersion, "2026-07-28");
+    assert.equal(disc.json.result.tools.length, 10);
+    assert.equal(disc.json.result.resources.length, 2);
 
-    // 2. initialize
+    // 2. MCP 2025-11-25 initialize (backward compatibility)
     const init = await rpc({
       jsonrpc: "2.0",
-      id: 1,
+      id: 2,
       method: "initialize",
-      params: { protocolVersion: "2025-03-26" },
+      params: { protocolVersion: "2025-11-25" },
     });
-    assert.equal(init.status, 200);
-    assert.ok(init.headers.get("mcp-session-id"));
-    assert.equal(init.json.result.serverInfo.name, "pearl-observer-remote");
+    assert.equal(init.json.result.protocolVersion, "2025-11-25");
+    assert.ok(init.json.result.capabilities.resources);
 
-    // 3. notifications/initialized -> 202
-    const notif = await rpc({ jsonrpc: "2.0", method: "notifications/initialized" });
-    assert.equal(notif.status, 202);
+    // 3. tools/list verifies all 10 tools + readOnlyHint + _meta.ui.resourceUri links
+    const list = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" });
+    const tools = list.json.result.tools as Array<{
+      name: string;
+      annotations: Record<string, boolean>;
+      _meta?: { ui?: { resourceUri?: string } };
+    }>;
+    assert.deepEqual(
+      tools.map((t) => t.name),
+      [
+        "get_network_overview",
+        "get_mempool_status",
+        "get_recent_pearls",
+        "get_pearl_details",
+        "get_transaction",
+        "get_address_info",
+        "get_mining_stats",
+        "get_supply_and_holders",
+        "get_benchmarks",
+        "search_pearl_explorer",
+      ],
+    );
+    for (const t of tools) {
+      assert.equal(t.annotations.readOnlyHint, true, t.name);
+      assert.equal(t.annotations.destructiveHint, false, t.name);
+      assert.equal(t.annotations.idempotentHint, true, t.name);
+      assert.equal(t.annotations.openWorldHint, true, t.name);
+    }
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
+    assert.equal(byName.get_network_overview._meta?.ui?.resourceUri, EXPLORER_OVERVIEW_URI);
+    assert.equal(byName.get_recent_pearls._meta?.ui?.resourceUri, EXPLORER_OVERVIEW_URI);
+    assert.equal(byName.get_benchmarks._meta?.ui?.resourceUri, LEADERBOARD_URI);
 
-    // 4. tools/list
-    const list = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-    const toolNames = list.json.result.tools.map((t: { name: string }) => t.name);
-    assert.deepEqual(toolNames, [
-      "get_pool_leaderboard",
-      "get_miner_leaderboard",
-      "get_audit_receipt",
-      "get_network_overview",
-    ]);
+    // 4. resources/list & resources/read for both MCP App HTML views
+    const rList = await rpc({ jsonrpc: "2.0", id: 4, method: "resources/list" });
+    assert.equal(rList.json.result.resources.length, 2);
+    for (const uri of [EXPLORER_OVERVIEW_URI, LEADERBOARD_URI]) {
+      const rRead = await rpc({ jsonrpc: "2.0", id: 5, method: "resources/read", params: { uri } });
+      const content = rRead.json.result.contents[0];
+      assert.equal(content.mimeType, MCP_APP_MIME);
+      assert.ok(content.text.includes("#e5b8b8"));
+      assert.ok(!content.text.includes("<script src="), "must be zero-CDN");
+    }
 
-    // 5. get_pool_leaderboard with filter
-    const pools = await rpc({
-      jsonrpc: "2.0",
-      id: 3,
-      method: "tools/call",
-      params: { name: "get_pool_leaderboard", arguments: { pool_host: "gpupool" } },
-    });
-    assert.equal(pools.json.result.isError, false);
-    assert.equal(pools.json.result.structuredContent.pools.length, 1);
-    assert.equal(pools.json.result.structuredContent.pools[0].pool_host, "prl.gpupool.org");
+    // 5. Exercise all 10 tools and assert canonical pearl.observer links
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await rpc({
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name, arguments: args },
+      });
+      assert.equal(r.json.result.isError, false, `${name} returned error: ${JSON.stringify(r.json)}`);
+      return r.json.result.structuredContent;
+    };
 
-    // 6. get_miner_leaderboard
-    const miners = await rpc({
-      jsonrpc: "2.0",
-      id: 4,
-      method: "tools/call",
-      params: { name: "get_miner_leaderboard", arguments: { software: "bzminer" } },
-    });
-    assert.equal(miners.json.result.isError, false);
-    assert.equal(miners.json.result.structuredContent.miners[0].software_version, "100.82");
+    const overview = await call("get_network_overview");
+    assert.equal(overview.network.compute_ehs, 2.5);
+    assert.equal(overview.links.tip_pearl_url, "https://pearl.observer/pearl/153500");
 
-    // 7. get_audit_receipt
-    const receipt = await rpc({
-      jsonrpc: "2.0",
-      id: 5,
-      method: "tools/call",
-      params: { name: "get_audit_receipt", arguments: { receipt_id: "0123456789abcdef" } },
-    });
-    assert.equal(receipt.json.result.isError, false);
-    assert.equal(receipt.json.result.structuredContent.onchain_verified, true);
+    const mempool = await call("get_mempool_status");
+    assert.equal(mempool.next_projected_pearl.label, "~153501");
+    assert.equal(mempool.links.next_projected_url, "https://pearl.observer/pearl/~153501");
 
-    // 8. get_network_overview
-    const net = await rpc({
-      jsonrpc: "2.0",
-      id: 6,
-      method: "tools/call",
-      params: { name: "get_network_overview", arguments: {} },
-    });
-    assert.equal(net.json.result.isError, false);
-    assert.equal(net.json.result.structuredContent.live, true);
-    assert.equal(net.json.result.structuredContent.height, 153500);
-    assert.equal(net.json.result.structuredContent.supply_summary.percent, 19.52);
+    const recent = await call("get_recent_pearls", { limit: 2 });
+    assert.equal(recent.pearls.length, 2);
+    assert.equal(recent.pearls[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
 
-    // 9. Unknown method returns -32601
-    const unknown = await rpc({ jsonrpc: "2.0", id: 7, method: "unknown/method" });
-    assert.equal(unknown.json.error.code, -32601);
+    const pearl = await call("get_pearl_details", { id: 153500 });
+    assert.equal(pearl.links.pearl_url, "https://pearl.observer/pearl/153500");
+    assert.equal(pearl.transactions[0].tx_url, `https://pearl.observer/tx/${txid}`);
+
+    const tx = await call("get_transaction", { txid });
+    assert.equal(tx.confirmations, 1);
+    assert.equal(tx.links.tx_url, `https://pearl.observer/tx/${txid}`);
+
+    const addr = await call("get_address_info", { address: wallet });
+    assert.equal(addr.balance_prl, "800.00000000");
+    assert.equal(addr.links.address_url, `https://pearl.observer/address/${wallet}`);
+
+    const mining = await call("get_mining_stats", { period: "1m", pool: "gpupool" });
+    assert.equal(mining.fp8_readiness.fp8_status, "unscheduled");
+    assert.equal(mining.links.highlighted_pool_url, "https://pearl.observer/mining?pool=gpupool");
+    assert.ok(mining.halving_milestone.remaining_pearls > 0);
+
+    const supply = await call("get_supply_and_holders", { top_holders_limit: 5 });
+    assert.equal(supply.top_holders[0].address_url, `https://pearl.observer/address/${wallet}`);
+    assert.equal(supply.links.supply_url, "https://pearl.observer/supply");
+
+    const bench = await call("get_benchmarks", { pool_host: "gpupool" });
+    assert.equal(bench.pools[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
+    const benchReceipt = await call("get_benchmarks", { audit_id: "0123456789abcdef" });
+    assert.equal(benchReceipt.audit_receipt.onchain_verified, true);
+    assert.equal(benchReceipt.links.pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
+
+    const searchPool = await call("search_pearl_explorer", { query: "gpupool" });
+    assert.equal(searchPool.matched_kind, "pool");
+    assert.equal(searchPool.canonical_url, "https://pearl.observer/mining?pool=gpupool");
+
+    const searchTx = await call("search_pearl_explorer", { query: txid });
+    assert.equal(searchTx.matched_kind, "tx");
+    assert.equal(searchTx.canonical_url, `https://pearl.observer/tx/${txid}`);
   } finally {
     mcp.close();
     upstream.close();

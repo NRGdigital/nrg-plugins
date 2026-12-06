@@ -1,7 +1,7 @@
 {
   "name": "pearl-observer",
-  "version": "1.0.0",
-  "description": "Audit Pearl (PRL) mining pools and miner software autonomously with Pearl Pool Proxy, 3-way hashrate reconciliation, devfee bypass detection, and live Pearl Observer benchmarks.",
+  "version": "1.1.0",
+  "description": "Explore Pearl (PRL) mainnet chain telemetry, mempool, pearls, transactions, addresses, holders, and pool shares, and run autonomous GPU mining audits with Pearl Pool Proxy and MCP Apps dashboards.",
   "author": {
     "name": "NRG Digital",
     "url": "https://pearl.observer"
