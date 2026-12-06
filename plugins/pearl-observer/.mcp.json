@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pearl-observer-local": {
+      "type": "http",
+      "url": "http://127.0.0.1:3334/mcp"
+    },
+    "pearl-observer-remote": {
+      "type": "http",
+      "url": "https://mcp.pearl.observer/mcp"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "nrg-plugins",
+  "interface": {
+    "displayName": "NRG Digital"
+  },
+  "plugins": [
+    {
+      "name": "pearl-observer",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pearl-observer"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

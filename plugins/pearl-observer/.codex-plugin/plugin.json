@@ -1,0 +1,47 @@
+{
+  "name": "pearl-observer",
+  "version": "1.0.0",
+  "description": "Audit Pearl (PRL) mining pools and miner software autonomously with Pearl Pool Proxy, 3-way hashrate reconciliation, devfee bypass detection, and live Pearl Observer benchmarks.",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://pearl.observer"
+  },
+  "homepage": "https://pearl.observer",
+  "repository": "https://github.com/NRGdigital/pearl-pool-proxy",
+  "license": "MIT",
+  "keywords": [
+    "pearl",
+    "prl",
+    "pearl-observer",
+    "stratum",
+    "mining-audit",
+    "bzminer",
+    "gpupool",
+    "mcp",
+    "nrg-digital"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Pearl Observer",
+    "shortDescription": "Audit Pearl mining pools, verify miner hashrate & devfees, and inspect live PRL leaderboards",
+    "longDescription": "Use Pearl Observer MCP servers and skills in Codex to run Pearl Pool Proxy alongside GPU miners, filter stale and duplicate shares locally, reconcile 3-way hashrates (miner API vs proxy-verified work vs on-chain payouts), detect hidden devfee socket bypasses, submit SHA-256 attested pearl.audit.v1 receipts, and query the live Pearl Observer pool and miner score leaderboards.",
+    "developerName": "NRG Digital",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://pearl.observer",
+    "defaultPrompt": [
+      "Launch pearl-pool-proxy and run a live audit of my Pearl miner",
+      "Check my miner for hidden devfee bypass sockets and reconcile 3-way hashrate",
+      "Show the latest Pearl Observer pool and miner software leaderboard scores"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "brandColor": "#E5B8B8",
+    "screenshots": []
+  }
+}
