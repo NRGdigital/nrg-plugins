@@ -10,7 +10,7 @@ import {
 } from "./ui-apps.ts";
 
 const SERVER_NAME = "pearl-observer-remote";
-const SERVER_VERSION = "1.2.1";
+const SERVER_VERSION = "1.2.2";
 const DEFAULT_PROTOCOL = "2025-11-25";
 const LATEST_PROTOCOL = "2026-07-28";
 const MAX_BODY_BYTES = 256 * 1024;

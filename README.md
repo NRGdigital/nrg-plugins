@@ -6,7 +6,7 @@ Official Codex plugin marketplace maintained by **NRG Digital**.
 
 | Plugin | Path | Description |
 | --- | --- | --- |
-| **Pearl Observer** (`pearl-observer` v1.2.1) | [`./plugins/pearl-observer`](./plugins/pearl-observer) | Full Pearl (PRL) mainnet explorer (11 read-only MCP tools + 2 MCP App dashboards via `pearl-observer-remote`) and baseline-gated autonomous GPU mining auditing via `pearl-pool-proxy` (`pearl-observer-local` + `check_audit_status` / `get_audit_report` MCP App). |
+| **Pearl Observer** (`pearl-observer` v1.2.2) | [`./plugins/pearl-observer`](./plugins/pearl-observer) | Full Pearl (PRL) mainnet explorer (11 read-only MCP tools + 2 MCP App dashboards via `pearl-observer-remote`) and baseline-gated autonomous GPU mining auditing via `pearl-pool-proxy` (`pearl-observer-local` + `check_audit_status` / `get_audit_report` MCP App). |
 
 ## Repository Structure
 
@@ -29,7 +29,7 @@ Official Codex plugin marketplace maintained by **NRG Digital**.
 └── mcp-remote/
     ├── server.ts                              # Zero-dep Node 24 Streamable HTTP MCP server (2026-07-28 + 2025-11-25)
     ├── ui-apps.ts                             # Zero-CDN monochrome + rose MCP App HTML/SVG views
-    ├── server.test.ts                         # Automated node:test suite covering all 10 tools + UI apps
+    ├── server.test.ts                         # Automated node:test suite covering all 11 tools + UI apps
     ├── Dockerfile                             # Container image
     ├── pearl-observer-mcp.service             # Hardened systemd unit
     └── README.md
