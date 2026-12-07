@@ -10,7 +10,7 @@ import {
 } from "./ui-apps.ts";
 
 const SERVER_NAME = "pearl-observer-remote";
-const SERVER_VERSION = "1.1.0";
+const SERVER_VERSION = "1.2.1";
 const DEFAULT_PROTOCOL = "2025-11-25";
 const LATEST_PROTOCOL = "2026-07-28";
 const MAX_BODY_BYTES = 256 * 1024;
@@ -186,7 +186,7 @@ const TOOLS = [
   {
     name: "get_mining_stats",
     description:
-      "Fetch Pearl mining analytics: 24h & 1w pool rankings and hashrate shares (with /mining?pool=<slug> links), difficulty history, reward stats, next subsidy halving milestone countdown, and FP8 readiness tracking.",
+      "Fetch Pearl mining analytics: 24h & 1w pool rankings and hashrate shares (with dedicated /pool/<id> and /mining?pool=<slug> links), optional pool detail lookup, difficulty history, reward stats, next subsidy halving milestone countdown, and FP8 readiness tracking.",
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
@@ -202,6 +202,29 @@ const TOOLS = [
           description: "Optional pool slug/name filter to highlight (e.g. gpupool).",
         },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_pool_details",
+    description:
+      "Fetch a dedicated Pearl mining pool landing page record via /api/pool/<id>: total pearls won, total PRL mined, 24h & 7d dominance/estimated hashrate, daily history points, and paginated pearls won.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Pool ID, display name, or Stratum host (e.g. kryptex, gpupool, pearld, prl.gpupool.org).",
+        },
+        page: {
+          type: "integer",
+          minimum: 0,
+          default: 0,
+          description: "Zero-based pearls-won page (20 rows per page).",
+        },
+      },
+      required: ["id"],
       additionalProperties: false,
     },
   },
@@ -286,7 +309,7 @@ export function poolSlug(raw: string): string {
   return raw
     .toLowerCase()
     .trim()
-    .replace(/^prl\./, "")
+    .replace(/^prl(?:pool)?\./, "")
     .replace(/\.(org|com|net|io|network)$/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -295,7 +318,7 @@ export function poolSlug(raw: string): string {
 function poolNameFromTag(tag: string): string {
   const normalized = (tag || "").toLowerCase();
   if (normalized.includes("/gpupool.org solo/")) return "GPUpool Solo";
-  if (normalized.includes("/gpupool.org/")) return "GPUpool";
+  if (normalized.includes("gpupool.org")) return "GPUpool";
   for (const name of [
     "Kryptex",
     "HeroMiners",
@@ -416,6 +439,10 @@ async function runTool(
   const pearlUrl = (id: string | number) => `${web}/pearl/${encodeURIComponent(String(id))}`;
   const txUrl = (txid: string) => `${web}/tx/${encodeURIComponent(txid)}`;
   const addrUrl = (addr: string) => `${web}/address/${encodeURIComponent(addr)}`;
+  const poolUrl = (hostOrName: string) => {
+    const slug = poolSlug(hostOrName);
+    return slug ? `${web}/pool/${encodeURIComponent(slug)}` : `${web}/mining`;
+  };
   const poolMiningUrl = (hostOrName: string) => {
     const slug = poolSlug(hostOrName);
     return slug ? `${web}/mining?pool=${encodeURIComponent(slug)}` : `${web}/mining`;
@@ -499,6 +526,7 @@ async function runTool(
           reward_prl: p.reward,
           age_sec: Math.max(0, nowSec - p.time),
           pearl_url: pearlUrl(p.height),
+          pool_url: poolUrl(poolNameFromTag(p.tag)),
           pool_mining_url: poolMiningUrl(poolNameFromTag(p.tag)),
         })),
         activity_points: pts.map((p) => ({
@@ -630,6 +658,7 @@ async function runTool(
           time: p.time,
           age_sec: Math.max(0, nowSec - p.time),
           pearl_url: pearlUrl(p.height),
+          pool_url: poolUrl(poolName),
           pool_mining_url: poolMiningUrl(poolName),
         };
       });
@@ -692,6 +721,7 @@ async function runTool(
           ...detail.p,
           pool_name: poolName,
           pearl_url: pearlUrl(detail.p.height),
+          pool_url: poolUrl(poolName),
           pool_mining_url: poolMiningUrl(poolName),
         },
         proof_inspector: detail.proofInspector ?? null,
@@ -706,6 +736,7 @@ async function runTool(
           ...(detail.p.previousblockhash
             ? { previous_pearl_url: pearlUrl(detail.p.previousblockhash) }
             : {}),
+          pool_url: poolUrl(poolName),
           pool_mining_url: poolMiningUrl(poolName),
         },
       };
@@ -858,6 +889,7 @@ async function runTool(
         ...p,
         pool_slug: poolSlug(p.name),
         share_pct: Math.round(p.share * 10000) / 100,
+        pool_url: poolUrl(p.name),
         pool_mining_url: poolMiningUrl(p.name),
         last_pearl_url: pearlUrl(p.last),
       });
@@ -865,6 +897,18 @@ async function runTool(
       const currentHeight = summary.current?.height ?? 0;
       const milestone = nextSubsidyMilestone(currentHeight);
       const history = Array.isArray(histRes) ? histRes : [];
+      let poolDetail: unknown = null;
+      if (poolFilter) {
+        try {
+          poolDetail = await fetchJson(
+            cfg.apiBase,
+            `/api/pool/${encodeURIComponent(poolFilter)}?page=0`,
+            cfg.timeoutMs,
+          );
+        } catch {
+          poolDetail = null;
+        }
+      }
 
       return {
         source: cfg.apiBase,
@@ -909,13 +953,92 @@ async function runTool(
           points_count: history.length,
           points: history.slice(-60),
         },
+        ...(poolDetail ? { pool_detail: poolDetail } : {}),
         links: {
           mining_url: `${web}/mining`,
-          ...(poolFilter ? { highlighted_pool_url: poolMiningUrl(poolFilter) } : {}),
+          ...(poolFilter
+            ? {
+                pool_url: poolUrl(poolFilter),
+                highlighted_pool_url: poolMiningUrl(poolFilter),
+              }
+            : {}),
           benchmarks_url: `${web}/benchmarks`,
           ...(milestone ? { next_milestone_pearl_url: pearlUrl(milestone.target_height) } : {}),
         },
       };
+    }
+
+    case "get_pool_details": {
+      const rawId = String(args.id ?? "").trim();
+      const id = poolSlug(rawId).slice(0, 21);
+      if (!/^[a-z0-9][a-z0-9._-]{0,20}$/.test(id)) {
+        throw new Error("Invalid pool id: expected pool slug, name, or hostname.");
+      }
+      const page = Math.max(0, Number(args.page ?? 0) || 0);
+      try {
+        const detail = (await fetchJson(
+          cfg.apiBase,
+          `/api/pool/${encodeURIComponent(id)}?page=${page}`,
+          cfg.timeoutMs,
+        )) as {
+          name: string;
+          url?: string;
+          total: number;
+          reward: string;
+          from: number;
+          daily: { pearls: number; share: number; compute: number };
+          weekly: { pearls: number; share: number; compute: number };
+          history: Array<{ time: number; pearls: number; share: number; compute: number }>;
+          rows: Array<{ height: number; hash: string; time: number; size: number; reward: number; count: number; tag: string }>;
+        };
+        return {
+          source: cfg.apiBase,
+          found: true,
+          pool_id: id,
+          name: detail.name,
+          website_url: detail.url ?? null,
+          total_pearls_won: detail.total,
+          total_reward_prl: detail.reward,
+          indexed_from_height: detail.from,
+          daily: {
+            ...detail.daily,
+            share_pct: Math.round(detail.daily.share * 10000) / 100,
+          },
+          weekly: {
+            ...detail.weekly,
+            share_pct: Math.round(detail.weekly.share * 10000) / 100,
+          },
+          history_points: (detail.history ?? []).slice(-30),
+          page,
+          pearls_won: (detail.rows ?? []).map((p) => ({
+            ...p,
+            pearl_url: pearlUrl(p.height),
+          })),
+          links: {
+            pool_url: poolUrl(id),
+            pool_mining_url: poolMiningUrl(id),
+            mining_url: `${web}/mining`,
+            benchmarks_url: `${web}/benchmarks`,
+          },
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/not found/i.test(msg)) {
+          return {
+            source: cfg.apiBase,
+            found: false,
+            pool_id: id,
+            message: msg,
+            links: {
+              pool_url: poolUrl(id),
+              pool_mining_url: poolMiningUrl(id),
+              mining_url: `${web}/mining`,
+              benchmarks_url: `${web}/benchmarks`,
+            },
+          };
+        }
+        throw err;
+      }
     }
 
     case "get_supply_and_holders": {
@@ -980,7 +1103,12 @@ async function runTool(
           links: {
             benchmarks_url: `${web}/benchmarks`,
             receipt_api_url: `${cfg.apiBase.replace(/\/$/, "")}/v1/audits/${encodeURIComponent(auditId)}`,
-            ...(poolHost ? { pool_mining_url: poolMiningUrl(poolHost) } : {}),
+            ...(poolHost
+              ? {
+                  pool_url: poolUrl(poolHost),
+                  pool_mining_url: poolMiningUrl(poolHost),
+                }
+              : {}),
             ...(wallet ? { wallet_url: addrUrl(wallet) } : {}),
           },
         };
@@ -1008,6 +1136,7 @@ async function runTool(
         return {
           ...p,
           pool_slug: poolSlug(host),
+          pool_url: poolUrl(host),
           pool_mining_url: poolMiningUrl(host),
         };
       });
@@ -1030,6 +1159,7 @@ async function runTool(
         .slice(0, limit)
         .map((r) => ({
           ...r,
+          pool_url: poolUrl(String(r.pool_host ?? "")),
           pool_mining_url: poolMiningUrl(String(r.pool_host ?? "")),
           receipt_api_url: `${cfg.apiBase.replace(/\/$/, "")}/v1/audits/${encodeURIComponent(String(r.receipt_id ?? ""))}`,
         }));
@@ -1103,11 +1233,14 @@ async function runTool(
         };
       }
 
-      // 4. Pool slug / name lookup across mining pools + benchmarks
+      // 4. Pool slug / name lookup across mining pools, dedicated /api/pool/<id>, + benchmarks
       const slug = poolSlug(cleaned);
-      const [poolsRes, benchRes] = await Promise.allSettled([
+      const [poolsRes, benchRes, poolDetailRes] = await Promise.allSettled([
         fetchJson(cfg.apiBase, "/api/mining/pools", cfg.timeoutMs),
         fetchJson(cfg.apiBase, "/v1/audits/leaderboard", cfg.timeoutMs),
+        slug
+          ? fetchJson(cfg.apiBase, `/api/pool/${encodeURIComponent(slug)}?page=0`, cfg.timeoutMs)
+          : Promise.reject(new Error("empty pool slug")),
       ]);
       const poolsData =
         poolsRes.status === "fulfilled"
@@ -1117,6 +1250,7 @@ async function runTool(
         benchRes.status === "fulfilled"
           ? (benchRes.value as { pools?: Array<Record<string, unknown>> })
           : null;
+      const poolDetail = poolDetailRes.status === "fulfilled" ? poolDetailRes.value : null;
 
       const matchPool = (nameOrHost: string) => {
         const s = poolSlug(nameOrHost);
@@ -1127,17 +1261,30 @@ async function runTool(
       const auditPools = (benchData?.pools ?? []).filter((p) =>
         matchPool(String(p.pool_host ?? "")),
       );
-      const targetUrl = poolMiningUrl(slug || cleaned);
+      const targetUrl = poolUrl(slug || cleaned);
       return {
         matched_kind: "pool",
         query: raw,
         pool_slug: slug,
         canonical_url: targetUrl,
-        mining_24h: mining24h.map((p) => ({ ...p, pool_mining_url: poolMiningUrl(p.name), last_pearl_url: pearlUrl(p.last) })),
-        mining_1w: mining1w.map((p) => ({ ...p, pool_mining_url: poolMiningUrl(p.name), last_pearl_url: pearlUrl(p.last) })),
+        ...(poolDetail ? { pool_detail: poolDetail } : {}),
+        mining_24h: mining24h.map((p) => ({
+          ...p,
+          pool_url: poolUrl(p.name),
+          pool_mining_url: poolMiningUrl(p.name),
+          last_pearl_url: pearlUrl(p.last),
+        })),
+        mining_1w: mining1w.map((p) => ({
+          ...p,
+          pool_url: poolUrl(p.name),
+          pool_mining_url: poolMiningUrl(p.name),
+          last_pearl_url: pearlUrl(p.last),
+        })),
         benchmark_scores: auditPools,
         links: {
           canonical_url: targetUrl,
+          pool_url: targetUrl,
+          pool_mining_url: poolMiningUrl(slug || cleaned),
           mining_url: `${web}/mining`,
           benchmarks_url: `${web}/benchmarks`,
         },

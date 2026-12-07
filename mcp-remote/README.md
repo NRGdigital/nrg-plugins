@@ -2,9 +2,9 @@
 
 Zero-dependency Node.js 24+ TypeScript Streamable HTTP MCP server (`POST /mcp`, supporting MCP `2026-07-28` stateless `server/discover` and `2025-11-25` `initialize`) backed by `https://api.pearl.observer`.
 
-## Exposed Read-Only MCP Tools (10)
+## Exposed Read-Only MCP Tools (11)
 
-All 10 tools declare `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: true` and return universal `https://pearl.observer/...` deep links.
+All 11 tools declare `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: true` and return universal `https://pearl.observer/...` deep links.
 
 | Tool | Backed Endpoint(s) | MCP App UI |
 | --- | --- | --- |
@@ -14,7 +14,8 @@ All 10 tools declare `readOnlyHint: true`, `destructiveHint: false`, `idempotent
 | `get_pearl_details` | `/api/pearl/{id}` | — |
 | `get_transaction` | `/api/tx/{txid}`, `/api/state` | — |
 | `get_address_info` | `/api/address/{address}` | — |
-| `get_mining_stats` | `/api/mining/summary`, `/api/mining/pools`, `/api/mining/difficulty-history` | — |
+| `get_mining_stats` | `/api/mining/summary`, `/api/mining/pools`, `/api/mining/difficulty-history`, `/api/pool/{id}` | — |
+| `get_pool_details` | `/api/pool/{id}` | — |
 | `get_supply_and_holders` | `/api/supply/summary`, `/tiers`, `/holders`, `/emission` | — |
 | `get_benchmarks` | `/v1/audits/leaderboard`, `/v1/audits/{id}` | `ui://pearl-observer/leaderboard.html` |
 | `search_pearl_explorer` | `/api/search/{hash}`, `/api/pearl`, `/api/tx`, `/api/address`, `/api/mining/pools` | — |

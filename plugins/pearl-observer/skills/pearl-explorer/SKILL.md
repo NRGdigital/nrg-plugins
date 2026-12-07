@@ -1,11 +1,11 @@
 ---
 name: pearl-explorer
-description: Query live Pearl (PRL) mainnet state, mempool queue, confirmed pearls, transactions, prl1 addresses, Top 100 holders, pool share rankings, halving countdown, and FP8 readiness via pearl-observer-remote.
+description: Query live Pearl (PRL) mainnet state, mempool queue, confirmed pearls, transactions, prl1 addresses, Top 100 holders, pool share rankings, dedicated pool landing stats, halving countdown, and FP8 readiness via pearl-observer-remote.
 ---
 
 # Pearl Explorer Playbook (`pearl-observer-remote`)
 
-All 10 explorer tools are read-only (`readOnlyHint: true`) and return canonical `https://pearl.observer/...` URLs inside `links`.
+All 11 explorer tools are read-only (`readOnlyHint: true`) and return canonical `https://pearl.observer/...` URLs inside `links`.
 
 ## Workflows
 
@@ -15,8 +15,9 @@ All 10 explorer tools are read-only (`readOnlyHint: true`) and return canonical 
 2. **Pearls, TXs & Addresses**:
    - Use `search_pearl_explorer` when the query type is ambiguous (height, 64-hex pearl hash, 64-hex TXID, `prl1...` address, or pool slug).
    - Use `get_recent_pearls`, `get_pearl_details`, `get_transaction`, or `get_address_info` directly when the type is known.
-3. **Mining, Halving & FP8 Readiness**:
-   - Call `get_mining_stats` (`period: "1w" | "1m" | "1y"`) for 24h/1w pool rankings (linking every pool to `/mining?pool=<slug>`), difficulty history, next subsidy halving milestone, and FP8 status (currently unscheduled under V3 certificate rules).
+3. **Mining, Dedicated Pool Pages, Halving & FP8 Readiness**:
+   - Call `get_mining_stats` (`period: "1w" | "1m" | "1y"`) for 24h/1w pool rankings, difficulty history, next subsidy halving milestone, and FP8 status (currently unscheduled under V3 certificate rules).
+   - Call `get_pool_details` (`id`) for any indexed pool's dedicated landing page telemetry (`/api/pool/<id>`): dominance, estimated hashrate, total PRL mined, daily history, and paginated pearls won.
 4. **Supply & Top Holders**:
    - Call `get_supply_and_holders` (`top_holders_limit: 1..100`) for emission curve, balance tiers, and Top 100 PRL holder addresses.
 
@@ -24,4 +25,4 @@ All 10 explorer tools are read-only (`readOnlyHint: true`) and return canonical 
 
 - Present tabular results in clean Markdown tables with explicit numeric and percentage columns (e.g. `Pool | Pearls | Share % | Hashrate`), never mixed `█`/`░` block bars in tables.
 - Keep trend summaries concise with numeric min/avg/max deltas or inline percentages.
-- Hyperlink every `#height` (`/pearl/<h>`), `TXID` (`/tx/<id>`), `prl1...` address (`/address/<addr>`), pool (`/mining?pool=<slug>`), and `/benchmarks`.
+- Hyperlink every `#height` (`/pearl/<h>`), `TXID` (`/tx/<id>`), `prl1...` address (`/address/<addr>`), dedicated pool page (`/pool/<id>` from `pool_url`), `/mining`, and `/benchmarks`.

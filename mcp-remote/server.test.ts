@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { createRemoteMcpServer } from "./server.ts";
 import { EXPLORER_OVERVIEW_URI, LEADERBOARD_URI, MCP_APP_MIME } from "./ui-apps.ts";
 
-test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only tools, universal links, and 2 MCP App UI resources", async () => {
+test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only tools, universal links, and 2 MCP App UI resources", async () => {
   const wallet = "prl1ppdrg3kh7226w5ttlrnj3jhxhwxl4arewhvgsjxu5d63vahudkneq4phzun";
   const blockHash = "a".repeat(64);
   const txid = "b".repeat(64);
@@ -185,6 +185,22 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
       );
       return;
     }
+    if (u.startsWith("/api/pool/gpupool")) {
+      res.end(
+        JSON.stringify({
+          name: "GPUpool",
+          url: "https://gpupool.org",
+          total: 420,
+          reward: "777000.00000000",
+          from: 0,
+          daily: { pearls: 180, share: 0.45, compute: 1.1e18 },
+          weekly: { pearls: 1260, share: 0.45, compute: 1.1e18 },
+          history: [{ time: nowSec - 86400, pearls: 180, share: 0.45, compute: 1.1e18 }],
+          rows: [{ height: 153500, hash: blockHash, time: nowSec, size: 65400, reward: 1850.5, count: 5, tag: "/gpupool.org/" }],
+        }),
+      );
+      return;
+    }
     if (u === "/api/supply/summary") {
       res.end(
         JSON.stringify({
@@ -287,7 +303,7 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
     const disc = await rpc({ jsonrpc: "2.0", id: 1, method: "server/discover", params: {} });
     assert.equal(disc.status, 200);
     assert.equal(disc.json.result.protocolVersion, "2026-07-28");
-    assert.equal(disc.json.result.tools.length, 10);
+    assert.equal(disc.json.result.tools.length, 11);
     assert.equal(disc.json.result.resources.length, 2);
 
     // 2. MCP 2025-11-25 initialize (backward compatibility)
@@ -317,6 +333,7 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
         "get_transaction",
         "get_address_info",
         "get_mining_stats",
+        "get_pool_details",
         "get_supply_and_holders",
         "get_benchmarks",
         "search_pearl_explorer",
@@ -366,6 +383,7 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
 
     const recent = await call("get_recent_pearls", { limit: 2 });
     assert.equal(recent.pearls.length, 2);
+    assert.equal(recent.pearls[0].pool_url, "https://pearl.observer/pool/gpupool");
     assert.equal(recent.pearls[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
 
     const pearl = await call("get_pearl_details", { id: 153500 });
@@ -382,24 +400,34 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 10 read-only to
 
     const mining = await call("get_mining_stats", { period: "1m", pool: "gpupool" });
     assert.equal(mining.fp8_readiness.fp8_status, "unscheduled");
+    assert.equal(mining.links.pool_url, "https://pearl.observer/pool/gpupool");
     assert.equal(mining.links.highlighted_pool_url, "https://pearl.observer/mining?pool=gpupool");
+    assert.equal(mining.pool_detail.name, "GPUpool");
     assert.ok(mining.halving_milestone.remaining_pearls > 0);
+
+    const poolDet = await call("get_pool_details", { id: "prl.gpupool.org" });
+    assert.equal(poolDet.found, true);
+    assert.equal(poolDet.total_pearls_won, 420);
+    assert.equal(poolDet.links.pool_url, "https://pearl.observer/pool/gpupool");
 
     const supply = await call("get_supply_and_holders", { top_holders_limit: 5 });
     assert.equal(supply.top_holders[0].address_url, `https://pearl.observer/address/${wallet}`);
     assert.equal(supply.links.supply_url, "https://pearl.observer/supply");
 
     const bench = await call("get_benchmarks", { pool_host: "gpupool" });
+    assert.equal(bench.pools[0].pool_url, "https://pearl.observer/pool/gpupool");
     assert.equal(bench.pools[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
     assert.equal(bench.miners[0].devfee_destinations[0].remote_addr, "172.255.125.146:1200");
     assert.equal(bench.miners[0].devfee_destinations[0].classification, "known_devfee");
     const benchReceipt = await call("get_benchmarks", { audit_id: "0123456789abcdef" });
     assert.equal(benchReceipt.audit_receipt.onchain_verified, true);
+    assert.equal(benchReceipt.links.pool_url, "https://pearl.observer/pool/gpupool");
     assert.equal(benchReceipt.links.pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
 
     const searchPool = await call("search_pearl_explorer", { query: "gpupool" });
     assert.equal(searchPool.matched_kind, "pool");
-    assert.equal(searchPool.canonical_url, "https://pearl.observer/mining?pool=gpupool");
+    assert.equal(searchPool.canonical_url, "https://pearl.observer/pool/gpupool");
+    assert.equal(searchPool.links.pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
 
     const searchTx = await call("search_pearl_explorer", { query: txid });
     assert.equal(searchTx.matched_kind, "tx");

@@ -367,7 +367,7 @@ export const LEADERBOARD_HTML = `<!doctype html>
     pBody.innerHTML = pools.length
       ? pools.map((p, i) => {
           const b = p.breakdown || {};
-          const link = p.pool_mining_url || "https://pearl.observer/mining";
+          const link = p.pool_url || p.pool_mining_url || "https://pearl.observer/mining";
           const take = p.effective_pool_take_pct != null ? (fmtNum(p.effective_pool_take_pct, 2) + "% take") : "pending";
           return '<tr><td>' + (i + 1) + '</td><td><a target="_blank" rel="noopener noreferrer" href="' + esc(link) + '">' + esc(p.pool_host) + ' ↗</a></td><td>' + scoreCell(p.pool_score) + '</td><td>' + fmtNum(b.payout_honesty, 1) + ' <span class="muted">(' + esc(take) + ')</span></td><td>' + fmtNum(b.job_speed, 1) + '</td><td>' + fmtNum(b.stability, 1) + '</td><td>' + fmtNum(b.transparency, 1) + '</td><td>' + (p.verified_receipts || 0) + '/' + (p.receipts || 0) + '</td></tr>';
         }).join("")
