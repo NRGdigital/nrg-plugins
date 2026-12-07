@@ -5,7 +5,7 @@ description: Query live Pearl (PRL) mainnet state, mempool queue, confirmed pear
 
 # Pearl Explorer Playbook (`pearl-observer-remote`)
 
-All 11 explorer tools are read-only (`readOnlyHint: true`) and return canonical `https://pearl.observer/...` URLs inside `links`.
+All 12 explorer and benchmark tools are read-only (`readOnlyHint: true`) and return canonical `https://pearl.observer/...` URLs inside `links`.
 
 ## Workflows
 
@@ -20,6 +20,8 @@ All 11 explorer tools are read-only (`readOnlyHint: true`) and return canonical 
    - Call `get_pool_details` (`id`) for any indexed pool's dedicated landing page telemetry (`/api/pool/<id>`): dominance, estimated hashrate, total PRL mined, daily history, and paginated pearls won.
 4. **Supply & Top Holders**:
    - Call `get_supply_and_holders` (`top_holders_limit: 1..100`) for emission curve, balance tiers, and Top 100 PRL holder addresses.
+5. **Benchmarks & GPU TH/s Index**:
+   - Call `get_benchmarks` for verified Pool Scores (`RIG AUDIT` vs `SERVER AUDIT`) and Miner Software Scores, or `get_gpu_benchmarks` for the share-calibrated GPU TH/s Index (median TH/s, P25–P75 range, TH/W efficiency, and top miner).
 
 ## Required Presentation
 

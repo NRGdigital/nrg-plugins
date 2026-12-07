@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { createRemoteMcpServer } from "./server.ts";
 import { EXPLORER_OVERVIEW_URI, LEADERBOARD_URI, MCP_APP_MIME } from "./ui-apps.ts";
 
-test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only tools, universal links, and 2 MCP App UI resources", async () => {
+test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 12 read-only tools, universal links, and 2 MCP App UI resources", async () => {
   const wallet = "prl1ppdrg3kh7226w5ttlrnj3jhxhwxl4arewhvgsjxu5d63vahudkneq4phzun";
   const blockHash = "a".repeat(64);
   const txid = "b".repeat(64);
@@ -256,7 +256,46 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only to
               ],
             },
           ],
-          recent_receipts: [{ receipt_id: "0123456789abcdef", pool_host: "prl.gpupool.org" }],
+          recent_receipts: [{ receipt_id: "0123456789abcdef", setup_mode: "rig", worker_count: 1, pool_host: "prl.gpupool.org" }],
+        }),
+      );
+      return;
+    }
+    if (u === "/api/audits/gpus") {
+      res.end(
+        JSON.stringify({
+          generated_at: nowSec,
+          totals: { gpu_models: 2, samples: 8, total_audited_hours: 16.5 },
+          gpus: [
+            {
+              gpu_name: "AMD Radeon AI PRO R9700",
+              vendor: "AMD",
+              median_verified_ths: 115.2,
+              p25_ths: 112.0,
+              p75_ths: 118.0,
+              median_efficiency_th_per_w: 0.548,
+              top_miner_software: "BzMiner",
+              top_miner_version: "100.82",
+              top_binary_sha256_prefix: "a1b2c3d4e5f6",
+              sample_count: 5,
+              total_audited_hours: 10.5,
+              last_captured_at: nowSec - 120,
+            },
+            {
+              gpu_name: "NVIDIA GeForce RTX 4090",
+              vendor: "NVIDIA",
+              median_verified_ths: 108.6,
+              p25_ths: 105.0,
+              p75_ths: 111.0,
+              median_efficiency_th_per_w: 0.362,
+              top_miner_software: "BzMiner",
+              top_miner_version: "100.82",
+              top_binary_sha256_prefix: "bdb1974a7e1c",
+              sample_count: 3,
+              total_audited_hours: 6.0,
+              last_captured_at: nowSec - 300,
+            },
+          ],
         }),
       );
       return;
@@ -303,7 +342,7 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only to
     const disc = await rpc({ jsonrpc: "2.0", id: 1, method: "server/discover", params: {} });
     assert.equal(disc.status, 200);
     assert.equal(disc.json.result.protocolVersion, "2026-07-28");
-    assert.equal(disc.json.result.tools.length, 11);
+    assert.equal(disc.json.result.tools.length, 12);
     assert.equal(disc.json.result.resources.length, 2);
 
     // 2. MCP 2025-11-25 initialize (backward compatibility)
@@ -336,6 +375,7 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only to
         "get_pool_details",
         "get_supply_and_holders",
         "get_benchmarks",
+        "get_gpu_benchmarks",
         "search_pearl_explorer",
       ],
     );
@@ -419,6 +459,13 @@ test("mcp-remote exposes MCP 2026-07-28 + 2025-11-25 handshakes, 11 read-only to
     assert.equal(bench.pools[0].pool_mining_url, "https://pearl.observer/mining?pool=gpupool");
     assert.equal(bench.miners[0].devfee_destinations[0].remote_addr, "172.255.125.146:1200");
     assert.equal(bench.miners[0].devfee_destinations[0].classification, "known_devfee");
+    assert.equal(bench.gpu_benchmarks.length, 2);
+    assert.equal(bench.links.gpu_index_url, "https://pearl.observer/benchmarks#gpu-index");
+
+    const gpuBench = await call("get_gpu_benchmarks", { vendor: "NVIDIA" });
+    assert.equal(gpuBench.gpus.length, 1);
+    assert.equal(gpuBench.gpus[0].gpu_name, "NVIDIA GeForce RTX 4090");
+    assert.equal(gpuBench.links.gpu_index_url, "https://pearl.observer/benchmarks#gpu-index");
     const benchReceipt = await call("get_benchmarks", { audit_id: "0123456789abcdef" });
     assert.equal(benchReceipt.audit_receipt.onchain_verified, true);
     assert.equal(benchReceipt.links.pool_url, "https://pearl.observer/pool/gpupool");

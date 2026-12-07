@@ -10,7 +10,7 @@ import {
 } from "./ui-apps.ts";
 
 const SERVER_NAME = "pearl-observer-remote";
-const SERVER_VERSION = "1.2.2";
+const SERVER_VERSION = "1.3.0";
 const DEFAULT_PROTOCOL = "2025-11-25";
 const LATEST_PROTOCOL = "2026-07-28";
 const MAX_BODY_BYTES = 256 * 1024;
@@ -271,12 +271,49 @@ const TOOLS = [
           type: "string",
           description: "Optional case-insensitive miner software filter (e.g. BzMiner).",
         },
+        gpu: {
+          type: "string",
+          description: "Optional case-insensitive GPU model filter (e.g. RTX 4090 or R9700).",
+        },
         limit: {
           type: "integer",
           minimum: 1,
           maximum: 100,
           default: 25,
           description: "Maximum rows per leaderboard table.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_gpu_benchmarks",
+    description:
+      "Fetch the Pearl Observer share-calibrated GPU TH/s Index (/api/audits/gpus): median verified TH/s, P25-P75 quartiles, median efficiency (TH/W), top miner software + binary SHA-256 prefix, sample counts, and audited hours per GPU model.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    _meta: {
+      ui: { resourceUri: LEADERBOARD_URI },
+      "ui/resourceUri": LEADERBOARD_URI,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        vendor: {
+          type: "string",
+          enum: ["all", "NVIDIA", "AMD", "Intel"],
+          default: "all",
+          description: "Optional GPU vendor filter.",
+        },
+        gpu: {
+          type: "string",
+          description: "Optional case-insensitive GPU model substring filter (e.g. 4090 or R9700).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          default: 25,
+          description: "Maximum GPU models to return.",
         },
       },
       additionalProperties: false,
@@ -306,11 +343,49 @@ function webRoot(cfg: RemoteConfig): string {
 }
 
 export function poolSlug(raw: string): string {
-  return raw
+  let s = raw
     .toLowerCase()
     .trim()
-    .replace(/^prl(?:pool)?\./, "")
-    .replace(/\.(org|com|net|io|network)$/, "")
+    .replace(/^[a-z0-9+.-]+:\/\//, "")
+    .split("/")[0]
+    .replace(/:\d+$/, "");
+  if (s.includes("gpupool") && s.includes("solo")) return "gpupool-solo";
+  if (s.includes("gpupool")) return "gpupool";
+  if (s.includes("peryn")) return "peryn";
+  if (s.includes("kryptex")) return "kryptex";
+  if (s.includes("herominers")) return "herominers";
+  if (s.includes("luckypool")) return "luckypool";
+  if (s.includes("pearlhash")) return "pearlhash";
+  if (s.includes("pearlfortune") || s.includes("pearl-fortune") || s.includes("pearl fortune")) {
+    return "pearl-fortune";
+  }
+  if (s.includes("f2pool")) return "f2pool";
+  if (s.includes("jetskipool")) return "jetskipool";
+  if (s.includes("skypool")) return "skypool";
+  if (s.includes("alphapool")) return "alphapool";
+  if (
+    s.includes("rabidmining") ||
+    s.includes("rabidpool") ||
+    s.includes("rabid-mining") ||
+    s.includes("rabid mining")
+  ) {
+    return "rabid-mining";
+  }
+  if (s.includes("grandpool") || s.includes("grand-pool") || s.includes("grand pool")) {
+    return "grand-pool";
+  }
+  if (s.includes("2miners")) return "2miners";
+
+  for (let i = 0; i < 3; i++) {
+    const next = s.replace(
+      /^(?:us|eu|asia|na|sa|au|de|sg|hk|jp|ca|uk|fr|fi|ru|stratum|pool|prl|prlpool|pearl|mine|mining)\./,
+      "",
+    );
+    if (next === s) break;
+    s = next;
+  }
+  return s
+    .replace(/\.(org|com|net|io|ai|xyz|tech|network)$/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -1114,22 +1189,30 @@ async function runTool(
         };
       }
 
-      const data = (await fetchJson(
-        cfg.apiBase,
-        "/v1/audits/leaderboard",
-        cfg.timeoutMs,
-      )) as {
-        generated_at?: number;
-        totals?: Record<string, unknown>;
-        pools?: Array<Record<string, unknown>>;
-        miners?: Array<Record<string, unknown>>;
-        recent_receipts?: Array<Record<string, unknown>>;
-      };
+      const [data, gpuSettled] = await Promise.all([
+        fetchJson(
+          cfg.apiBase,
+          "/v1/audits/leaderboard",
+          cfg.timeoutMs,
+        ) as Promise<{
+          generated_at?: number;
+          totals?: Record<string, unknown>;
+          pools?: Array<Record<string, unknown>>;
+          miners?: Array<Record<string, unknown>>;
+          recent_receipts?: Array<Record<string, unknown>>;
+        }>,
+        fetchJson(cfg.apiBase, "/api/audits/gpus", cfg.timeoutMs).catch(() => null) as Promise<{
+          totals?: Record<string, unknown>;
+          gpus?: Array<Record<string, unknown>>;
+        } | null>,
+      ]);
       const limit = Math.max(1, Math.min(100, Number(args.limit ?? 25) || 25));
       const hostFilter =
         typeof args.pool_host === "string" ? args.pool_host.trim().toLowerCase() : "";
       const swFilter =
         typeof args.software === "string" ? args.software.trim().toLowerCase() : "";
+      const gpuFilter =
+        typeof args.gpu === "string" ? args.gpu.trim().toLowerCase() : "";
 
       let pools = (Array.isArray(data.pools) ? data.pools : []).map((p) => {
         const host = String(p.pool_host ?? "");
@@ -1155,6 +1238,13 @@ async function runTool(
         );
       }
 
+      let gpuBenchmarks = Array.isArray(gpuSettled?.gpus) ? gpuSettled.gpus : [];
+      if (gpuFilter) {
+        gpuBenchmarks = gpuBenchmarks.filter((g) =>
+          String(g.gpu_name ?? "").toLowerCase().includes(gpuFilter),
+        );
+      }
+
       const recentReceipts = (Array.isArray(data.recent_receipts) ? data.recent_receipts : [])
         .slice(0, limit)
         .map((r) => ({
@@ -1168,13 +1258,62 @@ async function runTool(
         source: cfg.apiBase,
         generated_at: data.generated_at ?? Math.floor(Date.now() / 1000),
         totals: data.totals ?? null,
+        gpu_totals: gpuSettled?.totals ?? null,
         pools: pools.slice(0, limit),
         miners: miners.slice(0, limit),
+        gpu_benchmarks: gpuBenchmarks.slice(0, limit),
         recent_receipts: recentReceipts,
         links: {
           benchmarks_url: `${web}/benchmarks`,
+          gpu_index_url: `${web}/benchmarks#gpu-index`,
+          docs_url: `${web}/docs`,
           mining_url: `${web}/mining`,
           api_leaderboard_url: `${cfg.apiBase.replace(/\/$/, "")}/v1/audits/leaderboard`,
+          api_gpus_url: `${cfg.apiBase.replace(/\/$/, "")}/api/audits/gpus`,
+        },
+      };
+    }
+
+    case "get_gpu_benchmarks": {
+      const data = (await fetchJson(
+        cfg.apiBase,
+        "/api/audits/gpus",
+        cfg.timeoutMs,
+      )) as {
+        generated_at?: number;
+        totals?: Record<string, unknown>;
+        gpus?: Array<Record<string, unknown>>;
+      };
+      const limit = Math.max(1, Math.min(100, Number(args.limit ?? 25) || 25));
+      const vendorFilter =
+        typeof args.vendor === "string" && args.vendor.trim().toLowerCase() !== "all"
+          ? args.vendor.trim().toLowerCase()
+          : "";
+      const gpuFilter =
+        typeof args.gpu === "string" ? args.gpu.trim().toLowerCase() : "";
+
+      let gpus = Array.isArray(data.gpus) ? data.gpus : [];
+      if (vendorFilter) {
+        gpus = gpus.filter(
+          (g) => String(g.vendor ?? "").toLowerCase() === vendorFilter,
+        );
+      }
+      if (gpuFilter) {
+        gpus = gpus.filter((g) =>
+          String(g.gpu_name ?? "").toLowerCase().includes(gpuFilter),
+        );
+      }
+
+      return {
+        source: cfg.apiBase,
+        generated_at: data.generated_at ?? Math.floor(Date.now() / 1000),
+        totals: data.totals ?? null,
+        gpus: gpus.slice(0, limit),
+        links: {
+          gpu_index_url: `${web}/benchmarks#gpu-index`,
+          benchmarks_url: `${web}/benchmarks`,
+          docs_url: `${web}/docs#gpu-index`,
+          api_gpus_url: `${cfg.apiBase.replace(/\/$/, "")}/api/audits/gpus`,
         },
       };
     }
