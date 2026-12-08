@@ -1,0 +1,16 @@
+{
+  "nrg-secret-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/block-secrets.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

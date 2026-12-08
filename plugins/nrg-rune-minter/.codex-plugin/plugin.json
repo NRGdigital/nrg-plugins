@@ -1,0 +1,43 @@
+{
+  "name": "nrg-rune-minter",
+  "version": "0.1.0",
+  "description": "Install, configure, and safely operate NRG Rune Minter (v0.1.0 Bitcoin Core RPC) for UNCOMMON•GOODS (1:0) at 125 vB / 15 sats with strict non-custodial secret guards.",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://nrg.monster"
+  },
+  "homepage": "https://nrg.monster",
+  "repository": "https://github.com/NRGdigital/nrg-rune-minter",
+  "license": "Apache-2.0",
+  "keywords": [
+    "bitcoin",
+    "runes",
+    "uncommon-goods",
+    "bitcoin-core",
+    "rpc",
+    "tor",
+    "nrg-digital"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "NRG Rune Minter",
+    "shortDescription": "Sovereign 125-vB (15-sat) UNCOMMON•GOODS batch minter setup, UTXO sizing & ops guardrails",
+    "longDescription": "Guide Linux and Ubuntu WSL operators through installing SHA256- and SLSA-verified NRG Rune Minter v0.1.0 (Bitcoin Core RPC mode), configuring optional Tor peer privacy, sizing parallel worker UTXOs (600 + 360 * W sats), understanding 0.12 sat/vB Patience Guide waits, enforcing strict local-only secret guards via PreToolUse hooks, and sweeping minted Runes safely to Rune-aware vaults.",
+    "developerName": "NRG Digital",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://nrg.monster",
+    "defaultPrompt": [
+      "Check my Linux/WSL prerequisites and guide a SHA256-verified NRG Rune Minter v0.1.0 install",
+      "Calculate my worker UTXO sizing using 600 + 360 * W sats and explain the Patience Guide",
+      "Generate a local-only ops summary and walk me through safe Rune-aware vault sweeping"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "brandColor": "#F7931A",
+    "screenshots": []
+  }
+}

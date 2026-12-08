@@ -1,0 +1,18 @@
+{
+  "name": "nrg-rune-minter",
+  "displayName": "NRG Rune Minter",
+  "version": "0.1.0",
+  "description": "Install, configure, and safely operate NRG Rune Minter (v0.1.0 Bitcoin Core RPC) for UNCOMMON•GOODS (1:0) at 125 vB / 15 sats with strict non-custodial secret guards.",
+  "logo": "assets/icon.svg",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://nrg.monster"
+  },
+  "homepage": "https://nrg.monster",
+  "repository": "https://github.com/NRGdigital/nrg-rune-minter",
+  "suggestedPrompts": [
+    "Check my Linux/WSL prerequisites and guide a SHA256-verified NRG Rune Minter v0.1.0 install",
+    "Calculate my worker UTXO sizing using 600 + 360 * W sats and explain the Patience Guide",
+    "Generate a local-only ops summary and walk me through safe Rune-aware vault sweeping"
+  ]
+}
