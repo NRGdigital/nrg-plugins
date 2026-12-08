@@ -1,6 +1,6 @@
 {
   "name": "pearl-observer",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Explore Pearl (PRL) mainnet chain telemetry, mempool, pearls, transactions, addresses, holders, and pool shares, and run baseline-gated autonomous GPU mining audits with Pearl Pool Proxy and MCP Apps dashboards.",
   "author": {
     "name": "NRG Digital",
