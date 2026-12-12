@@ -9,6 +9,8 @@ import sys
 SECRET_PATTERNS = (
     ("private_wif", re.compile(r"(^|[^a-z0-9_])private_wif([^a-z0-9_]|$)", re.IGNORECASE)),
     ("telegram_bot_token", re.compile(r"telegram_bot_token", re.IGNORECASE)),
+    (".env", re.compile(r"(?<![\w.-])\.env(?:\.[\w.-]+)?(?![\w.-])", re.IGNORECASE)),
+    ("RPC credentials", re.compile(r"\b(?:RPC_PASSWORD|rpcpassword)\b", re.IGNORECASE)),
     ("*.wif", re.compile(r"(^|[\s\"'=:/\\])[^\s\"'=:/\\]+\.wif($|[\s\"':;,)}])", re.IGNORECASE)),
     (".cookie", re.compile(r"(^|[\s\"'=:/\\])\.cookie($|[\s\"':;,)}])", re.IGNORECASE)),
     ("bitcoin.conf", re.compile(r"(^|[\s\"'=:/\\])bitcoin\.conf($|[\s\"':;,)}])", re.IGNORECASE)),
@@ -19,7 +21,17 @@ SECRET_PATTERNS = (
 
 
 def emit(decision: str, reason: str) -> None:
-    print(json.dumps({"decision": decision, "reason": reason}, ensure_ascii=True))
+    if "--codex" in sys.argv[1:]:
+        output = {} if decision == "allow" else {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
+        }
+    else:
+        output = {"decision": decision, "reason": reason}
+    print(json.dumps(output, ensure_ascii=True))
     sys.exit(0)
 
 

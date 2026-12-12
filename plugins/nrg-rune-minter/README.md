@@ -12,7 +12,7 @@ Dual-platform plugin bundle for **Google Antigravity** and **OpenAI Codex** supp
 
 | Version | Included Capabilities |
 | :--- | :--- |
-| **`v0.1.0` (Current)** | Skills (`install-minter`, `ops-report`), self-contained `rules/AGENTS.md`, and deterministic `PreToolUse` secret guard (`hooks.json` + `scripts/block-secrets.py`). Connects to Bitcoin Core RPC (`Mode 1`). |
+| **`v0.1.0` (Current)** | Skills (`install-minter`, `ops-report`), `rules/AGENTS.md`, and a `PreToolUse` secret guard. Connects to Bitcoin Core RPC (`Mode 1`). |
 | **`v0.2.0` (Upcoming)** | Adds in-binary local `stdio` MCP server (`nrg-rune-minter mcp`: `check_preflight`, `install_or_update_minter`, `get_status`, `set_pause_state`, `export_report`) + Mode 2 Standalone API + Tor (`/v1/fees/precise`). |
 
 ---
@@ -35,13 +35,13 @@ codex plugin marketplace add NRGdigital/nrg-plugins
 codex plugin add nrg-rune-minter@nrg-plugins
 ```
 
-Review and trust the `PreToolUse` secret-guard hook via `/hooks` inside Codex.
+The hook uses Python 3 in your Linux or WSL environment. Review and trust the `PreToolUse` secret-guard hook via `/hooks` inside Codex.
 
 ---
 
 ## Security & `PreToolUse` Secret Guard (`scripts/block-secrets.py`)
 
-This plugin enforces a strict non-custodial boundary: AI agents never read, print, or transmit `config.json`, `*core-test*.json`, `*.wif`, `.cookie`, `bitcoin.conf`, `wallet.dat`, `private_wif`, or `telegram_bot_token`.
+The custody rules prohibit reading, printing, or transmitting `.env`, `config.json`, `*core-test*.json`, `*.wif`, `.cookie`, `bitcoin.conf`, `wallet.dat`, or RPC passwords. The `PreToolUse` guard checks tool arguments for protected paths and credential fields. Credential lookups are **human-only local terminal commands**. Keep RPC passwords and lookup output out of AI chats.
 
 Run deterministic hook smoke tests from the `nrg-plugins` repo root:
 

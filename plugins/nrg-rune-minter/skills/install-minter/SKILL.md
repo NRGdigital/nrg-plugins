@@ -7,7 +7,7 @@ description: Check Linux/WSL prerequisites, install SHA256- and SLSA-verified NR
 
 Guide the operator safely through installing **NRG Rune Minter `v0.1.0`** on **Linux (`amd64` / `arm64`)** or **Windows 11 Ubuntu WSL**.
 
-> **Custody Boundary:** `v0.1.0` supports **Bitcoin Core RPC (`Mode 1`) only**. Never read, print, or ask for `config.json`, `*.wif`, `.cookie` contents, `bitcoin.conf`, `wallet.dat`, or RPC passwords. Never send BTC or broadcast transactions on the user's behalf.
+> **Custody Boundary:** `v0.1.0` supports **Bitcoin Core RPC (`Mode 1`) only**. Never read, print, or ask for `.env`, `config.json`, `*.wif`, `.cookie` contents, `bitcoin.conf`, `wallet.dat`, or RPC passwords. Never send BTC or broadcast transactions on the user's behalf.
 
 ---
 
@@ -66,6 +66,10 @@ Stop immediately if either checksum or SLSA provenance verification fails.
    ```bash
    nrg-rune-minter --config ~/.nrg-rune-minter/core-test.json
    ```
-2. Enter: `http://127.0.0.1:8332`, wallet `runes_minter`, the new `bc1q` address, blank user/pass + full `.cookie` **path** (e.g., `/home/<user>/.bitcoin/.cookie`), Flat Fee `15`, Max Mempool `0.15`.
+2. Enter `http://127.0.0.1:8332`, wallet `runes_minter`, the new `bc1q` address, Flat Fee `15`, and Max Mempool `0.15`. With cookie authentication, leave username/password blank and enter an absolute `.cookie` path such as `/home/<user>/.bitcoin/.cookie`. With username/password authentication, leave the cookie path completely blank because it takes precedence.
 3. **Empty-wallet check:** Verify mainnet tip height, `TOR ON | LEAKED IPs: 0` (if Tor enabled), and `AWAITING WORKER FUNDING` with zero connection errors. Quit (`Q`) and reopen to verify persistence.
 4. **Optional `615-sat` live smoke test:** Operator sends **one single output of `615 sats` (`0.00000615 BTC`)** to the worker `bc1q` address (`15 sats` pays one `125 vB` / `0.120 sat/vB` `6a5d0414011400` mint, leaving the `600-sat` reserve floor). Wait for `>= 1` confirmation; remind them `0.12 sat/vB` confirmation can take hours or days.
+
+### HTTP 401 from Bitcoin Core
+
+An HTTP 401 on `getblockchaininfo` means the minter reached the RPC endpoint and authentication was rejected. Ask the operator to reopen the wizard with **`W`** and check which authentication method their node uses. For Docker `.env` or host configuration, direct them to the [human-only local terminal steps](https://github.com/NRGdigital/nrg-rune-minter/blob/main/docs/TESTING.md#troubleshoot-http-401-rpc-authentication). Do not execute credential lookups. Remind the operator to enter credentials directly in the wizard and keep RPC passwords and terminal output out of AI chats.

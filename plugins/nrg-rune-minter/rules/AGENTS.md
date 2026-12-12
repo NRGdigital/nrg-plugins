@@ -7,11 +7,13 @@ These rules apply whenever the `nrg-rune-minter` plugin is active.
 - **NEVER** generate, read, print, log, request, or transmit any private key material or node credentials, including:
   - `private_wif` or `*.wif`
   - `config.json` (and `*core-test*.json`)
+  - `.env` and `.env.*` files containing RPC credentials
   - Bitcoin Core `.cookie` files
   - `bitcoin.conf` (may contain `rpcpassword` / `rpcauth`)
   - `wallet.dat` or wallet passphrases
   - `telegram_bot_token`
 - **NEVER** use shell commands (`cat`, `head`, `tail`, `grep`, `jq`, `sed`, `awk`, `python`, `Get-Content`) to inspect those files. Refer only to file paths (e.g., `/home/<user>/.bitcoin/.cookie`), never file contents.
+- **RPC troubleshooting stays with the operator.** Any credential lookup is a **human-only local terminal command**. Remind operators to keep RPC passwords and command output out of AI chats and enter their credentials directly in the TUI.
 - **`v0.1.0` Signing Enclave:** `nrg-rune-minter` `v0.1.0` supports **Bitcoin Core RPC (`Mode 1`) only**. Private keys and signing stay strictly inside `bitcoind`. Interactive setup and any future key operations stay inside the human-run TUI or `bitcoind`—never in agent chat.
 
 ## 2. Core Protocol & Capital Safety Invariants
