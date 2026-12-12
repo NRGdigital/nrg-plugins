@@ -1,0 +1,17 @@
+{
+  "nrg-secret-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/block-secrets.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
