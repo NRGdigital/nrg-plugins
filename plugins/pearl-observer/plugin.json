@@ -1,0 +1,18 @@
+{
+  "name": "pearl-observer",
+  "displayName": "Pearl Observer",
+  "version": "1.3.1",
+  "description": "Explore Pearl (PRL) mainnet chain telemetry, pools, and benchmarks, and run baseline-gated autonomous GPU mining audits with Pearl Pool Proxy.",
+  "logo": "assets/icon.svg",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://pearl.observer"
+  },
+  "homepage": "https://pearl.observer",
+  "repository": "https://github.com/NRGdigital/nrg-plugins",
+  "suggestedPrompts": [
+    "Launch pearl-pool-proxy and run a live audit of my Pearl miner",
+    "Check my miner for hidden devfee bypass sockets and reconcile 3-way hashrate",
+    "Show the latest Pearl Observer pool and miner software leaderboard scores"
+  ]
+}

@@ -6,7 +6,7 @@ Official Google Antigravity and OpenAI Codex plugin marketplace maintained by **
 
 | Plugin | Path | Description |
 | --- | --- | --- |
-| **Pearl Observer** (`pearl-observer` v1.3.0) | [`./plugins/pearl-observer`](./plugins/pearl-observer) | Full Pearl (PRL) mainnet explorer (12 read-only MCP tools + 2 MCP App dashboards via `pearl-observer-remote`, including `get_gpu_benchmarks`) and baseline-gated autonomous GPU mining auditing in `rig` or `server` mode via `pearl-pool-proxy` v1.3.0 (`pearl-observer-local` + `check_audit_status` / `get_audit_report` MCP App). |
+| **Pearl Observer** (`pearl-observer` v1.3.1) | [`./plugins/pearl-observer`](./plugins/pearl-observer) | Full Pearl (PRL) mainnet explorer (12 read-only MCP tools + 2 MCP App dashboards via `pearl-observer-remote`, including `get_gpu_benchmarks`) and baseline-gated autonomous GPU mining auditing in `rig` or `server` mode via `pearl-pool-proxy` v1.3.1 (`pearl-observer-local` + `check_audit_status` / `get_audit_report` MCP App). |
 | **NRG Rune Minter** (`nrg-rune-minter` v0.1.0) | [`./plugins/nrg-rune-minter`](./plugins/nrg-rune-minter) | Dual Antigravity + Codex bundle for `UNCOMMON•GOODS` (`1:0`) `125 vB` (`15-sat`) batch minting via Bitcoin Core RPC (`Mode 1`): verified Linux/WSL installation (`install-minter`), worker UTXO sizing (`600 + 360 * W` sats) & Patience Guide (`ops-report`), self-contained `AGENTS.md` guardrails, and `PreToolUse` secret-guard hook (`scripts/block-secrets.py`). Local `stdio` MCP support arrives in `v0.2.0`. |
 
 ## Repository Structure
@@ -31,7 +31,8 @@ Official Google Antigravity and OpenAI Codex plugin marketplace maintained by **
 │       ├── plugin.json                        # Antigravity native plugin manifest (v0.1.0)
 │       ├── .codex-plugin/
 │       │   └── plugin.json                    # Codex plugin manifest (v0.1.0)
-│       ├── hooks.json                         # Antigravity flat PreToolUse secret guard
+│       ├── hooks.json                         # Antigravity PreToolUse secret guard
+│       ├── hooks/hooks.json                   # Codex PreToolUse secret guard
 │       ├── assets/
 │       │   └── icon.svg                       # NRG orange/dark geometric Rune emblem
 │       ├── rules/
