@@ -1,0 +1,18 @@
+{
+  "name": "gpu-pool-proxy",
+  "displayName": "GPU Pool Proxy",
+  "version": "1.0.0",
+  "description": "Multi-algorithm Stratum V1 & EthProxy gateway with share-saving for high-latency 4G/satellite links, live pool hashrate splitting, devfee socket auditing, LAN Web UI, and hourly GPU benchmarks for gpupool.org.",
+  "logo": "assets/icon.svg",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://gpupool.org"
+  },
+  "homepage": "https://gpupool.org/benchmarks/",
+  "repository": "https://github.com/NRGdigital/gpu-pool-proxy",
+  "suggestedPrompts": [
+    "Launch gpu-pool-proxy for my RVN/XNA/PRL miner and open the LAN Web UI",
+    "Split my hashrate 70/30 across two pools without restarting my miners",
+    "Check how many shares gpu-pool-proxy saved and inspect devfee sockets"
+  ]
+}
