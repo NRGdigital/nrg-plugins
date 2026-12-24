@@ -1,0 +1,44 @@
+{
+  "name": "gpu-pool-proxy",
+  "version": "1.0.0",
+  "description": "Multi-algorithm Stratum V1 & EthProxy gateway with share saving, live pool hashrate splitting, devfee auditing, LAN Web UI, and hourly GPU benchmarks for gpupool.org.",
+  "author": {
+    "name": "NRG Digital",
+    "url": "https://gpupool.org"
+  },
+  "homepage": "https://gpupool.org/benchmarks/",
+  "repository": "https://github.com/NRGdigital/gpu-pool-proxy",
+  "license": "MIT",
+  "keywords": [
+    "gpu-pool-proxy",
+    "gpupool",
+    "kawpow",
+    "rvn",
+    "xna",
+    "prl",
+    "stratum",
+    "pool-splitting",
+    "benchmarks",
+    "nrg-digital"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "GPU Pool Proxy",
+    "shortDescription": "Save shares, split hashrate live across pools, audit devfees, and benchmark GPUs across multiple coins",
+    "longDescription": "Companion plugin for GPU Pool Proxy (does not override Pearl Observer): launch single-rig or MiniPC/NUC multi-coin Stratum/EthProxy gateways, split hashrate live between pools via the LAN Web UI or MCP, monitor share savings on 4G/satellite links, inspect devfee sockets, and check hourly anonymized benchmark reporting status.",
+    "developerName": "NRG Digital",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://gpupool.org/benchmarks/",
+    "defaultPrompt": [
+      "Launch gpu-pool-proxy for my RVN/XNA/PRL miner and open the LAN Web UI",
+      "Split my hashrate 70/30 across two pools without restarting my miners",
+      "Check how many shares gpu-pool-proxy saved and inspect devfee sockets"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "brandColor": "#C4ED8B",
+    "screenshots": []
+  }
+}
